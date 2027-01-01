@@ -1,7 +1,5 @@
-
 import re
 from datetime import date, time
-import html
 import streamlit as st
 
 # =========================================================
@@ -50,29 +48,15 @@ for key, value in DEFAULTS.items():
 # ---------------- OPTIONS ----------------
 
 DEPARTMENTS = [
-    "Information Technology",
-    "Computer Science",
-    "Artificial Intelligence",
-    "Data Science",
-    "Business",
-    "Marketing",
-    "Education",
-    "Healthcare",
-    "Finance",
-    "Engineering",
-    "Other"
+    "Information Technology", "Computer Science", "Artificial Intelligence",
+    "Data Science", "Business", "Marketing", "Education", "Healthcare",
+    "Finance", "Engineering", "Other"
 ]
 
 CATEGORIES = [
-    "Website Development",
-    "Mobile Application",
-    "Web Application",
-    "E-commerce",
-    "AI / Automation",
-    "Data Analytics",
-    "Business Solution",
-    "Portfolio / Personal Brand",
-    "Other"
+    "Website Development", "Mobile Application", "Web Application",
+    "E-commerce", "AI / Automation", "Data Analytics", "Business Solution",
+    "Portfolio / Personal Brand", "Other"
 ]
 
 AUDIENCES = [
@@ -99,18 +83,15 @@ FEATURES = [
 ]
 
 DELIVERABLES = [
-    "Complete Website", "Mobile Application",
-    "Web Application", "Admin Panel",
-    "Database", "API Integration",
-    "Source Code", "UI/UX Design",
-    "Technical Documentation", "User Manual",
-    "Testing Report", "Deployment"
+    "Complete Website", "Mobile Application", "Web Application",
+    "Admin Panel", "Database", "API Integration",
+    "Source Code", "UI/UX Design", "Technical Documentation",
+    "User Manual", "Testing Report", "Deployment"
 ]
 
 TECHNOLOGIES = [
-    "Python", "Java", "JavaScript", "HTML",
-    "CSS", "React", "Streamlit", "Node.js",
-    "MySQL", "MongoDB", "Firebase",
+    "Python", "Java", "JavaScript", "HTML", "CSS", "React",
+    "Streamlit", "Node.js", "MySQL", "MongoDB", "Firebase",
     "Cloud Hosting", "REST API", "Other"
 ]
 
@@ -269,16 +250,6 @@ h1, h2, h3, h4, p, label, li {{
     letter-spacing: 1.5px;
 }}
 
-.step-pill {{
-    background: {ACCENT_DARK};
-    border: 1px solid {BORDER};
-    color: {ACCENT} !important;
-    padding: 10px 13px;
-    border-radius: 10px;
-    font-size: 12px;
-    font-weight: 700;
-}}
-
 div[data-testid="stTextInput"] input,
 div[data-testid="stTextArea"] textarea,
 div[data-testid="stSelectbox"] div[data-baseweb="select"],
@@ -329,7 +300,6 @@ hr {{
 footer {{
     visibility: hidden;
 }}
-
 </style>
 """, unsafe_allow_html=True)
 
@@ -349,9 +319,6 @@ def next_page():
 def previous_page():
     st.session_state.page = max(st.session_state.page - 1, 0)
 
-def safe_text(value):
-    return html.escape(str(value))
-
 # ---------------- ANALYSIS ENGINE ----------------
 
 VAGUE_WORDS = [
@@ -367,7 +334,6 @@ def analyse_project(details):
     confirmed = []
     missing = []
 
-    # Explicit structured fields
     fields = {
         "Project name": details["project_name"],
         "Department": details["department"],
@@ -385,26 +351,17 @@ def analyse_project(details):
 
     for name, value in fields.items():
         if value:
-            confirmed.append({
-                "field": name,
-                "value": value
-            })
+            confirmed.append({"field": name, "value": value})
         else:
             missing.append(name)
 
     if details["has_start"]:
-        confirmed.append({
-            "field": "Start date",
-            "value": str(details["start_date"])
-        })
+        confirmed.append({"field": "Start date", "value": str(details["start_date"])})
     else:
         missing.append("Start date")
 
     if details["has_deadline"]:
-        confirmed.append({
-            "field": "Deadline",
-            "value": str(details["deadline"])
-        })
+        confirmed.append({"field": "Deadline", "value": str(details["deadline"])})
     else:
         missing.append("Deadline")
 
@@ -414,7 +371,6 @@ def analyse_project(details):
             "value": details["meeting_time"].strftime("%I:%M %p")
         })
 
-    # Original client text: retain evidence and detect vague wording
     original = details["original_request"].strip()
     sentences = re.split(r'(?<=[.!?])\s+|\n+', original)
 
@@ -422,17 +378,14 @@ def analyse_project(details):
         sentence = sentence.strip()
         if not sentence:
             continue
-
         lower = sentence.lower()
         matches = [w for w in VAGUE_WORDS if w in lower]
-
         if matches:
             unclear.append({
                 "text": sentence,
                 "reason": "Vague wording detected: " + ", ".join(matches)
             })
 
-    # Generate targeted clarification questions
     question_map = {
         "Department": "Which department or business unit owns this project?",
         "Project category": "What type of project should be delivered?",
@@ -449,22 +402,15 @@ def analyse_project(details):
         "Deadline": "What is the final expected delivery date?"
     }
 
-    questions = [
-        question_map[item]
-        for item in missing
-        if item in question_map
-    ]
+    questions = [question_map[item] for item in missing if item in question_map]
 
     for item in unclear:
         questions.append(
-            "What exact meaning or measurable expectation is intended by: "
-            + item["text"]
+            "What exact meaning or measurable expectation is intended by: " + item["text"]
         )
 
     if not original:
-        questions.append(
-            "Can the client provide the original project request or background?"
-        )
+        questions.append("Can the client provide the original project request or background?")
 
     return {
         "confirmed": confirmed,
@@ -488,40 +434,35 @@ def generate_brief(details, analysis):
         f"Objective: {details['objective'] or 'Not provided'}",
         "",
         "## 2. Project Audience and Platform",
-        "Target audience: " + (
-            ", ".join(details["audience"]) or "Not provided"
-        ),
-        "Platforms: " + (
-            ", ".join(details["platform"]) or "Not provided"
-        ),
+        "Target audience: " + (", ".join(details["audience"]) or "Not provided"),
+        "Platforms: " + (", ".join(details["platform"]) or "Not provided"),
         "",
         "## 3. Functional Requirements",
-        *[
-            "- " + x for x in details["features"]
-        ],
+    ]
+
+    if details["features"]:
+        lines.extend(["- " + x for x in details["features"]])
+    else:
+        lines.append("- Not provided")
+
+    lines += [
         "",
         "## 4. Deliverables",
-        *[
-            "- " + x for x in details["deliverables"]
-        ],
+    ]
+    if details["deliverables"]:
+        lines.extend(["- " + x for x in details["deliverables"]])
+    else:
+        lines.append("- Not provided")
+
+    lines += [
         "",
         "## 5. Technology and Design",
-        "Technologies: " + (
-            ", ".join(details["technologies"]) or "Not provided"
-        ),
-        "Design preference: " + (
-            details["design_style"] or "Not provided"
-        ),
+        "Technologies: " + (", ".join(details["technologies"]) or "Not provided"),
+        "Design preference: " + (details["design_style"] or "Not provided"),
         "",
         "## 6. Timeline and Budget",
-        "Start date: " + (
-            str(details["start_date"])
-            if details["has_start"] else "Not provided"
-        ),
-        "Deadline: " + (
-            str(details["deadline"])
-            if details["has_deadline"] else "Not provided"
-        ),
+        "Start date: " + (str(details["start_date"]) if details["has_start"] else "Not provided"),
+        "Deadline: " + (str(details["deadline"]) if details["has_deadline"] else "Not provided"),
         "Preferred meeting time: " + (
             details["meeting_time"].strftime("%I:%M %p")
             if details["has_meeting_time"] else "Not provided"
@@ -545,24 +486,19 @@ def generate_brief(details, analysis):
         lines.append("- No structured information confirmed.")
 
     lines += ["", "## 9. Unclear Requirements"]
-
     for item in analysis["unclear"]:
         lines.append("- " + item["text"])
         lines.append("  - " + item["reason"])
-
     if not analysis["unclear"]:
         lines.append("- No recognised vague wording detected.")
 
     lines += ["", "## 10. Missing Information"]
-
     for item in analysis["missing"]:
         lines.append("- " + item)
-
     if not analysis["missing"]:
         lines.append("- No missing structured fields detected.")
 
     lines += ["", "## 11. Questions for Client"]
-
     for i, question in enumerate(analysis["questions"], 1):
         lines.append(f"{i}. {question}")
 
@@ -590,7 +526,6 @@ with st.sidebar:
     st.divider()
 
     st.markdown("### Appearance")
-
     selected_theme = st.radio(
         "Theme",
         ["Light", "Dark"],
@@ -599,19 +534,15 @@ with st.sidebar:
         label_visibility="collapsed",
         key="theme_selector"
     )
-
     if selected_theme != st.session_state.theme:
         st.session_state.theme = selected_theme
         st.rerun()
 
     st.divider()
     st.markdown("### Project workflow")
-
     for i, name in enumerate(PAGES):
         if i == st.session_state.page:
-            st.markdown(
-                f"**🟢 {i + 1}. {name}**"
-            )
+            st.markdown(f"**🟢 {i + 1}. {name}**")
         elif i < st.session_state.page:
             st.markdown(f"✓ {i + 1}. {name}")
         else:
@@ -640,7 +571,7 @@ st.progress(
 )
 
 # =========================================================
-# PAGE 1: OVERVIEW
+# PAGE 0: OVERVIEW
 # =========================================================
 
 if page == 0:
@@ -653,7 +584,6 @@ if page == 0:
     )
 
     a, b, c = st.columns(3)
-
     with a:
         st.markdown("""
         <div class="metric">
@@ -661,7 +591,6 @@ if page == 0:
             <div class="metric-label">CAPTURE DETAILS</div>
         </div>
         """, unsafe_allow_html=True)
-
     with b:
         st.markdown("""
         <div class="metric">
@@ -669,7 +598,6 @@ if page == 0:
             <div class="metric-label">IDENTIFY GAPS</div>
         </div>
         """, unsafe_allow_html=True)
-
     with c:
         st.markdown("""
         <div class="metric">
@@ -679,7 +607,6 @@ if page == 0:
         """, unsafe_allow_html=True)
 
     st.write("")
-
     st.markdown("""
     <div class="card">
         <div class="card-title">A simpler way to define a project</div>
@@ -698,7 +625,7 @@ if page == 0:
         st.rerun()
 
 # =========================================================
-# PAGE 2: PROJECT DETAILS
+# PAGE 1: PROJECT DETAILS
 # =========================================================
 
 elif page == 1:
@@ -707,7 +634,6 @@ elif page == 1:
     st.caption("Select the options that best describe your project. Most fields require only a few clicks.")
 
     with st.form("project_details_form"):
-
         st.subheader("01. Basic information")
 
         project_name = st.text_input(
@@ -717,7 +643,6 @@ elif page == 1:
         )
 
         col1, col2 = st.columns(2)
-
         with col1:
             department = st.selectbox(
                 "Department *",
@@ -725,7 +650,6 @@ elif page == 1:
                 index=([""] + DEPARTMENTS).index(st.session_state.department)
                 if st.session_state.department in DEPARTMENTS else 0
             )
-
         with col2:
             category = st.selectbox(
                 "Project category *",
@@ -759,5 +683,30 @@ elif page == 1:
 
         st.divider()
         st.subheader("03. Select required features")
+        st.caption("Choose keywords. You can select multiple options.")
 
-        st.caption("Choose keywords. You can select mult
+        features = st.multiselect(
+            "Required features",
+            FEATURES,
+            default=st.session_state.features,
+            placeholder="Select features"
+        )
+
+        st.divider()
+        st.subheader("04. Deliverables")
+
+        deliverables = st.multiselect(
+            "What should be delivered?",
+            DELIVERABLES,
+            default=st.session_state.deliverables,
+            placeholder="Select deliverables"
+        )
+
+        st.divider()
+        st.subheader("05. Technology & Design")
+
+        col3, col4 = st.columns(2)
+        with col3:
+            technologies = st.multiselect(
+                "Preferred technologies",
+ 
