@@ -1,155 +1,358 @@
- 
+
 import re
+from datetime import date, time
+import html
 import streamlit as st
 
-# ==========================================
+# =========================================================
 # BRIEFREADY | AMIGO
-# ==========================================
+# =========================================================
 
 st.set_page_config(
-    page_title="BriefReady",
+    page_title="BriefReady | Project Clarity",
     page_icon="📋",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# ---------- SESSION STATE ----------
+# ---------------- SESSION STATE ----------------
 
-defaults = {
+DEFAULTS = {
     "theme": "Light",
     "page": 0,
     "project_name": "",
-    "request": "",
+    "department": "",
+    "category": "",
+    "objective": "",
+    "audience": [],
+    "platform": [],
+    "features": [],
+    "deliverables": [],
+    "technologies": [],
+    "design_style": "",
+    "priority": "",
+    "budget": "",
+    "has_start": False,
+    "start_date": date.today(),
+    "has_deadline": False,
+    "deadline": date.today(),
+    "has_meeting_time": False,
+    "meeting_time": time(10, 0),
+    "original_request": "",
     "analysis": None,
     "edited_brief": ""
 }
 
-for key, value in defaults.items():
+for key, value in DEFAULTS.items():
     if key not in st.session_state:
         st.session_state[key] = value
 
-# ---------- THEME ----------
+# ---------------- OPTIONS ----------------
 
-theme = st.session_state.theme
+DEPARTMENTS = [
+    "Information Technology",
+    "Computer Science",
+    "Artificial Intelligence",
+    "Data Science",
+    "Business",
+    "Marketing",
+    "Education",
+    "Healthcare",
+    "Finance",
+    "Engineering",
+    "Other"
+]
 
-if theme == "Dark":
-    bg = "#0b1120"
-    panel = "#151f32"
-    text = "#edf3fc"
-    muted = "#a5b4c9"
-    border = "#29364b"
-    accent = "#22c5b5"
-    secondary = "#1d3048"
+CATEGORIES = [
+    "Website Development",
+    "Mobile Application",
+    "Web Application",
+    "E-commerce",
+    "AI / Automation",
+    "Data Analytics",
+    "Business Solution",
+    "Portfolio / Personal Brand",
+    "Other"
+]
+
+AUDIENCES = [
+    "Students", "Teachers", "Customers", "Employees",
+    "Business Owners", "Administrators", "General Public",
+    "Government Departments", "Other"
+]
+
+PLATFORMS = [
+    "Website", "Android", "iOS", "Desktop",
+    "Cloud Platform", "Cross-platform"
+]
+
+FEATURES = [
+    "User Registration", "Login", "User Dashboard",
+    "Admin Dashboard", "Search", "Filters",
+    "Payment Gateway", "Notifications", "Reports",
+    "Analytics", "File Upload", "Chat Support",
+    "Booking System", "Product Catalogue",
+    "Location Tracking", "User Profile",
+    "Role-based Access", "Data Export",
+    "AI Recommendations", "Multilingual Support",
+    "Mobile Responsive Design", "Other"
+]
+
+DELIVERABLES = [
+    "Complete Website", "Mobile Application",
+    "Web Application", "Admin Panel",
+    "Database", "API Integration",
+    "Source Code", "UI/UX Design",
+    "Technical Documentation", "User Manual",
+    "Testing Report", "Deployment"
+]
+
+TECHNOLOGIES = [
+    "Python", "Java", "JavaScript", "HTML",
+    "CSS", "React", "Streamlit", "Node.js",
+    "MySQL", "MongoDB", "Firebase",
+    "Cloud Hosting", "REST API", "Other"
+]
+
+DESIGN_STYLES = [
+    "Minimal and Clean", "Modern and Professional",
+    "Corporate", "Creative", "Not Decided"
+]
+
+PRIORITIES = ["Low", "Medium", "High", "Urgent"]
+
+BUDGETS = [
+    "Not decided", "Below ₹5,000", "₹5,000 – ₹10,000",
+    "₹10,000 – ₹25,000", "₹25,000 – ₹50,000",
+    "₹50,000 – ₹1,00,000", "Above ₹1,00,000"
+]
+
+# ---------------- THEME ----------------
+
+dark = st.session_state.theme == "Dark"
+
+if dark:
+    BG = "#101722"
+    SIDEBAR = "#151f2d"
+    CARD = "#1a2635"
+    TEXT = "#edf3fa"
+    MUTED = "#a5b3c4"
+    BORDER = "#2b394b"
+    ACCENT = "#38c6bd"
+    ACCENT_DARK = "#123d42"
+    INPUT = "#202d3d"
 else:
-    bg = "#f4f7fb"
-    panel = "#ffffff"
-    text = "#17253d"
-    muted = "#64748b"
-    border = "#e2e8f0"
-    accent = "#087e8b"
-    secondary = "#eaf3f7"
+    BG = "#f5f7fb"
+    SIDEBAR = "#ffffff"
+    CARD = "#ffffff"
+    TEXT = "#17253b"
+    MUTED = "#64748b"
+    BORDER = "#e4e9f0"
+    ACCENT = "#087e8b"
+    ACCENT_DARK = "#e5f4f4"
+    INPUT = "#ffffff"
 
 st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
+:root {{
+    color-scheme: {"dark" if dark else "light"};
+}}
+
 html, body, [class*="css"] {{
-    font-family: Inter, sans-serif;
+    font-family: Inter, sans-serif !important;
 }}
 
 .stApp {{
-    background: {bg};
-    color: {text};
+    background: {BG};
+    color: {TEXT};
+}}
+
+[data-testid="stHeader"] {{
+    background: transparent;
 }}
 
 [data-testid="stSidebar"] {{
-    background: {panel};
-    border-right: 1px solid {border};
+    background: {SIDEBAR};
+    border-right: 1px solid {BORDER};
+}}
+
+[data-testid="stSidebar"] * {{
+    color: {TEXT};
 }}
 
 .block-container {{
-    max-width: 1100px;
+    max-width: 1180px;
     padding-top: 2rem;
     padding-bottom: 3rem;
 }}
 
-h1, h2, h3, p, label {{
-    color: {text};
+h1, h2, h3, h4, p, label, li {{
+    color: {TEXT};
 }}
 
 .hero {{
-    background: linear-gradient(125deg,#10233f,#14516a,#087e8b);
+    background: linear-gradient(120deg, #10243b 0%, #16465a 55%, #087e8b 100%);
     border-radius: 22px;
-    padding: 38px;
-    color: white;
+    padding: 32px 34px;
     margin-bottom: 25px;
+    box-shadow: 0 12px 35px rgba(0,0,0,0.10);
 }}
 
 .hero h1 {{
-    color: white;
-    font-size: 42px;
+    color: #ffffff !important;
+    font-size: 39px;
     font-weight: 800;
+    margin: 0;
+    letter-spacing: -1.5px;
 }}
 
 .hero p {{
-    color: #d8e9f5;
+    color: #d8e9f3 !important;
+    margin: 7px 0 0 0;
+    font-size: 15px;
 }}
 
-.panel {{
-    background: {panel};
-    border: 1px solid {border};
-    border-radius: 16px;
-    padding: 22px;
-    margin-bottom: 15px;
+.eyebrow {{
+    color: #72ded5 !important;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-bottom: 9px;
+}}
+
+.card {{
+    background: {CARD};
+    border: 1px solid {BORDER};
+    border-radius: 17px;
+    padding: 21px;
+    margin-bottom: 14px;
+}}
+
+.card-title {{
+    font-size: 16px;
+    font-weight: 700;
+    color: {TEXT};
+    margin-bottom: 7px;
+}}
+
+.muted {{
+    color: {MUTED} !important;
+    font-size: 13px;
 }}
 
 .metric {{
-    background: {panel};
-    border: 1px solid {border};
-    padding: 20px;
-    border-radius: 14px;
+    background: {CARD};
+    border: 1px solid {BORDER};
+    border-radius: 15px;
+    padding: 19px 12px;
     text-align: center;
 }}
 
 .metric-number {{
-    font-size: 32px;
+    color: {ACCENT};
+    font-size: 30px;
     font-weight: 800;
-    color: {accent};
 }}
 
 .metric-label {{
-    color: {muted};
-    font-size: 13px;
-}}
-
-.step {{
-    background: {secondary};
-    padding: 12px;
-    border-radius: 10px;
-    text-align: center;
-    color: {text};
+    color: {MUTED};
+    font-size: 12px;
     font-weight: 600;
 }}
 
-.small-muted {{
-    color: {muted};
-    font-size: 13px;
+.section-label {{
+    color: {ACCENT} !important;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
 }}
 
-.stButton > button {{
+.step-pill {{
+    background: {ACCENT_DARK};
+    border: 1px solid {BORDER};
+    color: {ACCENT} !important;
+    padding: 10px 13px;
     border-radius: 10px;
-    min-height: 42px;
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 700;
+}}
+
+div[data-testid="stTextInput"] input,
+div[data-testid="stTextArea"] textarea,
+div[data-testid="stSelectbox"] div[data-baseweb="select"],
+div[data-testid="stMultiSelect"] div[data-baseweb="select"] {{
+    background-color: {INPUT} !important;
+    color: {TEXT} !important;
+    border-color: {BORDER} !important;
+    border-radius: 10px !important;
+}}
+
+div[data-testid="stDateInput"] input,
+div[data-testid="stTimeInput"] input {{
+    background: {INPUT} !important;
+    color: {TEXT} !important;
+    border-color: {BORDER} !important;
+}}
+
+.stButton > button,
+.stDownloadButton > button {{
+    border-radius: 10px;
+    min-height: 43px;
+    font-weight: 650;
+    border: 1px solid {BORDER};
+}}
+
+.stButton > button[kind="primary"] {{
+    background: {ACCENT};
+    color: #ffffff;
+    border: none;
+}}
+
+.stButton > button:hover {{
+    border-color: {ACCENT};
 }}
 
 div[data-testid="stProgress"] > div > div {{
-    background-color: {accent};
+    background: {ACCENT};
+}}
+
+[data-testid="stAlert"] {{
+    border-radius: 12px;
+}}
+
+hr {{
+    border-color: {BORDER};
+}}
+
+footer {{
+    visibility: hidden;
 }}
 
 </style>
 """, unsafe_allow_html=True)
 
-# ---------- REQUIREMENT ENGINE ----------
+# ---------------- WORKFLOW ----------------
+
+PAGES = [
+    "Overview",
+    "Project Details",
+    "Requirement Analysis",
+    "Client Questions",
+    "Final Brief"
+]
+
+def next_page():
+    st.session_state.page = min(st.session_state.page + 1, 4)
+
+def previous_page():
+    st.session_state.page = max(st.session_state.page - 1, 0)
+
+def safe_text(value):
+    return html.escape(str(value))
+
+# ---------------- ANALYSIS ENGINE ----------------
 
 VAGUE_WORDS = [
     "modern", "quickly", "fast", "soon", "asap",
@@ -159,202 +362,242 @@ VAGUE_WORDS = [
     "scalable", "secure", "responsive", "professional"
 ]
 
-CATEGORY_KEYWORDS = {
-    "Project objective": [
-        "purpose", "goal", "objective", "solve", "aim"
-    ],
-    "Features": [
-        "feature", "function", "login", "register",
-        "dashboard", "payment", "search"
-    ],
-    "Target audience": [
-        "user", "customer", "student", "client",
-        "business", "audience"
-    ],
-    "Deliverables": [
-        "website", "application", "app", "system",
-        "software", "platform", "dashboard", "report"
-    ],
-    "Timeline": [
-        "deadline", "date", "week", "month", "day",
-        "timeline", "duration"
-    ],
-    "Budget": [
-        "budget", "cost", "price", "payment", "₹", "$"
-    ],
-    "Design": [
-        "design", "colour", "color", "layout",
-        "interface", "ui", "ux"
-    ],
-    "Technology": [
-        "python", "java", "html", "css",
-        "javascript", "database", "technology", "framework"
-    ]
-}
-
-QUESTION_MAP = {
-    "Project objective": "What is the main objective of this project?",
-    "Features": "Which specific features and functions are required?",
-    "Target audience": "Who will be the primary users?",
-    "Deliverables": "What exact deliverables should be submitted?",
-    "Timeline": "What is the expected completion date?",
-    "Budget": "What is the estimated project budget?",
-    "Design": "Do you have preferred design or branding requirements?",
-    "Technology": "Are there any preferred technologies or platforms?"
-}
-
-
-def split_sentences(text):
-    parts = re.split(r'(?<=[.!?])\s+|\n+', text.strip())
-    return [p.strip() for p in parts if p.strip()]
-
-
-def analyse_request(request):
-    sentences = split_sentences(request)
-
-    confirmed = []
+def analyse_project(details):
     unclear = []
-    vague_found = []
+    confirmed = []
+    missing = []
+
+    # Explicit structured fields
+    fields = {
+        "Project name": details["project_name"],
+        "Department": details["department"],
+        "Project category": details["category"],
+        "Project objective": details["objective"],
+        "Target audience": details["audience"],
+        "Platform": details["platform"],
+        "Required features": details["features"],
+        "Deliverables": details["deliverables"],
+        "Preferred technologies": details["technologies"],
+        "Design preference": details["design_style"],
+        "Priority": details["priority"],
+        "Budget": details["budget"]
+    }
+
+    for name, value in fields.items():
+        if value:
+            confirmed.append({
+                "field": name,
+                "value": value
+            })
+        else:
+            missing.append(name)
+
+    if details["has_start"]:
+        confirmed.append({
+            "field": "Start date",
+            "value": str(details["start_date"])
+        })
+    else:
+        missing.append("Start date")
+
+    if details["has_deadline"]:
+        confirmed.append({
+            "field": "Deadline",
+            "value": str(details["deadline"])
+        })
+    else:
+        missing.append("Deadline")
+
+    if details["has_meeting_time"]:
+        confirmed.append({
+            "field": "Preferred meeting time",
+            "value": details["meeting_time"].strftime("%I:%M %p")
+        })
+
+    # Original client text: retain evidence and detect vague wording
+    original = details["original_request"].strip()
+    sentences = re.split(r'(?<=[.!?])\s+|\n+', original)
 
     for sentence in sentences:
+        sentence = sentence.strip()
+        if not sentence:
+            continue
+
         lower = sentence.lower()
-        matches = [
-            word for word in VAGUE_WORDS
-            if word in lower
-        ]
+        matches = [w for w in VAGUE_WORDS if w in lower]
 
         if matches:
             unclear.append({
                 "text": sentence,
-                "reason": "Vague language: " + ", ".join(matches)
-            })
-            vague_found.extend(matches)
-        else:
-            confirmed.append({
-                "text": sentence,
-                "reason": "Explicitly stated in the original request."
+                "reason": "Vague wording detected: " + ", ".join(matches)
             })
 
-    lower_request = request.lower()
+    # Generate targeted clarification questions
+    question_map = {
+        "Department": "Which department or business unit owns this project?",
+        "Project category": "What type of project should be delivered?",
+        "Project objective": "What specific problem should the project solve?",
+        "Target audience": "Who are the main users of this project?",
+        "Platform": "Which platforms must the solution support?",
+        "Required features": "Which features are essential for the first release?",
+        "Deliverables": "What exact deliverables must be handed over?",
+        "Preferred technologies": "Are there any mandatory technologies or tools?",
+        "Design preference": "Do you have a preferred design style or brand guide?",
+        "Priority": "How urgent is this project?",
+        "Budget": "What is the approved or expected project budget?",
+        "Start date": "When should the project work begin?",
+        "Deadline": "What is the final expected delivery date?"
+    }
 
-    missing = []
-
-    for category, keywords in CATEGORY_KEYWORDS.items():
-        if not any(word in lower_request for word in keywords):
-            missing.append(category)
-
-    questions = []
-
-    for category in missing:
-        questions.append(QUESTION_MAP[category])
+    questions = [
+        question_map[item]
+        for item in missing
+        if item in question_map
+    ]
 
     for item in unclear:
         questions.append(
-            "Could you clarify: " + item["text"]
+            "What exact meaning or measurable expectation is intended by: "
+            + item["text"]
+        )
+
+    if not original:
+        questions.append(
+            "Can the client provide the original project request or background?"
         )
 
     return {
         "confirmed": confirmed,
         "unclear": unclear,
         "missing": missing,
-        "vague": sorted(set(vague_found)),
         "questions": questions
     }
 
+# ---------------- BRIEF GENERATOR ----------------
 
-def generate_brief(data):
+def generate_brief(details, analysis):
     lines = [
-        "# PROJECT BRIEF",
+        "# BRIEFREADY | PROJECT BRIEF",
         "",
-        "## Project name",
-        st.session_state.project_name,
+        "Prepared by BriefReady | AMIGO",
         "",
-        "## Original client request",
-        data["request"],
+        "## 1. Project Overview",
+        f"Project name: {details['project_name'] or 'Not provided'}",
+        f"Department: {details['department'] or 'Not provided'}",
+        f"Category: {details['category'] or 'Not provided'}",
+        f"Objective: {details['objective'] or 'Not provided'}",
         "",
-        "## Confirmed requirements"
+        "## 2. Project Audience and Platform",
+        "Target audience: " + (
+            ", ".join(details["audience"]) or "Not provided"
+        ),
+        "Platforms: " + (
+            ", ".join(details["platform"]) or "Not provided"
+        ),
+        "",
+        "## 3. Functional Requirements",
+        *[
+            "- " + x for x in details["features"]
+        ],
+        "",
+        "## 4. Deliverables",
+        *[
+            "- " + x for x in details["deliverables"]
+        ],
+        "",
+        "## 5. Technology and Design",
+        "Technologies: " + (
+            ", ".join(details["technologies"]) or "Not provided"
+        ),
+        "Design preference: " + (
+            details["design_style"] or "Not provided"
+        ),
+        "",
+        "## 6. Timeline and Budget",
+        "Start date: " + (
+            str(details["start_date"])
+            if details["has_start"] else "Not provided"
+        ),
+        "Deadline: " + (
+            str(details["deadline"])
+            if details["has_deadline"] else "Not provided"
+        ),
+        "Preferred meeting time: " + (
+            details["meeting_time"].strftime("%I:%M %p")
+            if details["has_meeting_time"] else "Not provided"
+        ),
+        "Priority: " + (details["priority"] or "Not provided"),
+        "Budget: " + (details["budget"] or "Not provided"),
+        "",
+        "## 7. Original Client Request",
+        details["original_request"] or "Not provided",
+        "",
+        "## 8. Confirmed Information"
     ]
 
-    for item in data["confirmed"]:
+    for item in analysis["confirmed"]:
+        value = item["value"]
+        if isinstance(value, list):
+            value = ", ".join(value)
+        lines.append(f"- {item['field']}: {value}")
+
+    if not analysis["confirmed"]:
+        lines.append("- No structured information confirmed.")
+
+    lines += ["", "## 9. Unclear Requirements"]
+
+    for item in analysis["unclear"]:
         lines.append("- " + item["text"])
+        lines.append("  - " + item["reason"])
 
-    if not data["confirmed"]:
-        lines.append("- No explicit requirements identified.")
+    if not analysis["unclear"]:
+        lines.append("- No recognised vague wording detected.")
 
-    lines += ["", "## Unclear requirements"]
+    lines += ["", "## 10. Missing Information"]
 
-    for item in data["unclear"]:
-        lines.append("- " + item["text"])
-        lines.append("  Reason: " + item["reason"])
-
-    if not data["unclear"]:
-        lines.append("- No recognised vague terms detected.")
-
-    lines += ["", "## Missing information"]
-
-    for item in data["missing"]:
+    for item in analysis["missing"]:
         lines.append("- " + item)
 
-    if not data["missing"]:
-        lines.append("- No missing categories detected by keyword checks.")
+    if not analysis["missing"]:
+        lines.append("- No missing structured fields detected.")
 
-    lines += ["", "## Questions for the client"]
+    lines += ["", "## 11. Questions for Client"]
 
-    for i, question in enumerate(data["questions"], 1):
+    for i, question in enumerate(analysis["questions"], 1):
         lines.append(f"{i}. {question}")
-
-    if not data["questions"]:
-        lines.append("- No automatic questions generated.")
 
     lines += [
         "",
-        "## Next step",
-        "Confirm unclear and missing information with the client.",
+        "## 12. Approval Checklist",
+        "- [ ] Project scope reviewed",
+        "- [ ] Requirements confirmed by client",
+        "- [ ] Timeline approved",
+        "- [ ] Budget approved",
+        "- [ ] Deliverables approved",
         "",
-        "Generated by BriefReady | AMIGO"
+        "---",
+        "Generated using BriefReady | AMIGO",
+        "Review all details with the client before project approval."
     ]
 
     return "\n".join(lines)
 
-
-# ---------- NAVIGATION ----------
-
-PAGES = [
-    "Welcome",
-    "Project Request",
-    "Requirement Analysis",
-    "Client Questions",
-    "Final Brief"
-]
-
-def go_next():
-    st.session_state.page = min(
-        st.session_state.page + 1, len(PAGES) - 1
-    )
-
-def go_previous():
-    st.session_state.page = max(
-        st.session_state.page - 1, 0
-    )
-
-
-# ---------- SIDEBAR ----------
+# ---------------- SIDEBAR ----------------
 
 with st.sidebar:
-
     st.markdown("## 📋 BriefReady")
-    st.caption("Project Requirement Intelligence")
-
+    st.caption("PROJECT REQUIREMENT INTELLIGENCE")
     st.divider()
 
     st.markdown("### Appearance")
 
     selected_theme = st.radio(
-        "Choose theme",
+        "Theme",
         ["Light", "Dark"],
-        index=0 if theme == "Light" else 1,
+        index=0 if st.session_state.theme == "Light" else 1,
         horizontal=True,
-        label_visibility="collapsed"
+        label_visibility="collapsed",
+        key="theme_selector"
     )
 
     if selected_theme != st.session_state.theme:
@@ -362,391 +605,159 @@ with st.sidebar:
         st.rerun()
 
     st.divider()
-
     st.markdown("### Project workflow")
 
-    for i, page_name in enumerate(PAGES):
+    for i, name in enumerate(PAGES):
         if i == st.session_state.page:
             st.markdown(
-                f"**🟢 {i+1}. {page_name}**"
+                f"**🟢 {i + 1}. {name}**"
             )
         elif i < st.session_state.page:
-            st.markdown(f"✓ {i+1}. {page_name}")
+            st.markdown(f"✓ {i + 1}. {name}")
         else:
-            st.markdown(f"○ {i+1}. {page_name}")
+            st.markdown(f"○ {i + 1}. {name}")
 
     st.divider()
-
     st.caption("AMIGO")
     st.caption("Developed by Praveen A")
 
-
-# ---------- MAIN HEADER ----------
+# ---------------- HEADER ----------------
 
 st.markdown("""
 <div class="hero">
+    <div class="eyebrow">PROJECT CLARITY WORKSPACE</div>
     <h1>BriefReady.</h1>
-    <p>From vague requests to clear project briefs.</p>
-    <p>Understand requirements. Identify gaps. Build clarity.</p>
+    <p>Turn project requests into clear, structured and actionable briefs.</p>
+    <p>Capture requirements. Identify gaps. Move forward with confidence.</p>
 </div>
 """, unsafe_allow_html=True)
 
-# ---------- PROGRESS ----------
-
-current_page = st.session_state.page
+page = st.session_state.page
 
 st.progress(
-    (current_page + 1) / len(PAGES),
-    text=f"Step {current_page + 1} of {len(PAGES)}"
+    (page + 1) / len(PAGES),
+    text=f"STEP {page + 1} OF {len(PAGES)}  •  {PAGES[page]}"
 )
 
-st.markdown(
-    f"<div class='small-muted'>"
-    f"WORKFLOW / {PAGES[current_page].upper()}"
-    f"</div>",
-    unsafe_allow_html=True
-)
+# =========================================================
+# PAGE 1: OVERVIEW
+# =========================================================
 
-st.write("")
-
-
-# ==========================================
-# PAGE 1: WELCOME
-# ==========================================
-
-if current_page == 0:
-
-    st.title("Welcome to BriefReady 👋")
+if page == 0:
+    st.markdown('<div class="section-label">WELCOME</div>', unsafe_allow_html=True)
+    st.title("Start with clarity.")
 
     st.write(
-        "Turn unclear project requests into structured, "
-        "actionable project briefs."
+        "BriefReady helps clients and project teams turn incomplete "
+        "ideas into structured project requirements."
     )
 
+    a, b, c = st.columns(3)
+
+    with a:
+        st.markdown("""
+        <div class="metric">
+            <div class="metric-number">01</div>
+            <div class="metric-label">CAPTURE DETAILS</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    with b:
+        st.markdown("""
+        <div class="metric">
+            <div class="metric-number">02</div>
+            <div class="metric-label">IDENTIFY GAPS</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    with c:
+        st.markdown("""
+        <div class="metric">
+            <div class="metric-number">03</div>
+            <div class="metric-label">GENERATE BRIEF</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    st.write("")
+
     st.markdown("""
-    <div class="panel">
-        <h3>Why BriefReady?</h3>
-        <p>Incomplete requirements can cause confusion,
-        repeated discussions and project delays.</p>
-        <p>BriefReady helps identify what is known,
-        what is unclear and what still needs to be asked.</p>
+    <div class="card">
+        <div class="card-title">A simpler way to define a project</div>
+        <p class="muted">
+        Customers can select suggested options and keywords instead
+        of writing lengthy project descriptions. BriefReady organises
+        the information and highlights what still needs clarification.
+        </p>
     </div>
     """, unsafe_allow_html=True)
 
-    col1, col2, col3 = st.columns(3)
+    st.info("Five guided steps. No lengthy forms or complicated workflow.")
 
-    with col1:
-        st.markdown(
-            '<div class="metric"><div class="metric-number">01</div>'
-            '<div class="metric-label">Understand</div></div>',
-            unsafe_allow_html=True
-        )
-
-    with col2:
-        st.markdown(
-            '<div class="metric"><div class="metric-number">02</div>'
-            '<div class="metric-label">Clarify</div></div>',
-            unsafe_allow_html=True
-        )
-
-    with col3:
-        st.markdown(
-            '<div class="metric"><div class="metric-number">03</div>'
-            '<div class="metric-label">Generate</div></div>',
-            unsafe_allow_html=True
-        )
-
-    st.write("")
-    st.info("You can complete the workflow in five simple steps.")
-
-    if st.button(
-        "Get Started →",
-        type="primary",
-        use_container_width=True
-    ):
-        go_next()
+    if st.button("Create a Project Brief →", type="primary", use_container_width=True):
+        next_page()
         st.rerun()
 
+# =========================================================
+# PAGE 2: PROJECT DETAILS
+# =========================================================
 
-# ==========================================
-# PAGE 2: PROJECT REQUEST
-# ==========================================
+elif page == 1:
+    st.markdown('<div class="section-label">STEP 02 / PROJECT INTAKE</div>', unsafe_allow_html=True)
+    st.title("Tell us about your project")
+    st.caption("Select the options that best describe your project. Most fields require only a few clicks.")
 
-elif current_page == 1:
+    with st.form("project_details_form"):
 
-    st.title("Project Request")
-    st.write("Enter the original request received from your client.")
-
-    with st.form("request_form"):
+        st.subheader("01. Basic information")
 
         project_name = st.text_input(
-            "Project name",
+            "Project name *",
             value=st.session_state.project_name,
-            placeholder="Example: E-commerce Website"
+            placeholder="Example: Smart Business Website"
         )
 
-        request = st.text_area(
-            "Client's project request",
-            value=st.session_state.request,
-            height=220,
-            placeholder=(
-                "Example: Build a modern website for our business. "
-                "It should include customer login and payment. "
-                "We need it quickly."
-            )
-        )
+        col1, col2 = st.columns(2)
 
-        analyse = st.form_submit_button(
-            "Analyse Request →",
-            type="primary",
-            use_container_width=True
-        )
-
-    if analyse:
-
-        if len(request.strip()) < 20:
-            st.error("Please enter at least 20 characters.")
-
-        else:
-            result = analyse_request(request)
-
-            st.session_state.project_name = (
-                project_name.strip() or "Untitled Project"
-            )
-            st.session_state.request = request.strip()
-            result["request"] = request.strip()
-            st.session_state.analysis = result
-            st.session_state.edited_brief = generate_brief(result)
-
-            st.success("Request analysed successfully!")
-
-            go_next()
-            st.rerun()
-
-
-# ==========================================
-# PAGE 3: ANALYSIS
-# ==========================================
-
-elif current_page == 2:
-
-    st.title("Requirement Analysis")
-
-    if not st.session_state.analysis:
-
-        st.warning("Please submit a project request first.")
-
-        if st.button("Go to Project Request"):
-            st.session_state.page = 1
-            st.rerun()
-
-    else:
-
-        data = st.session_state.analysis
-
-        st.caption("Project: " + st.session_state.project_name)
-
-        c1, c2, c3 = st.columns(3)
-
-        with c1:
-            st.markdown(
-                f'<div class="metric"><div class="metric-number">'
-                f'{len(data["confirmed"])}</div>'
-                f'<div class="metric-label">Confirmed</div></div>',
-                unsafe_allow_html=True
+        with col1:
+            department = st.selectbox(
+                "Department *",
+                [""] + DEPARTMENTS,
+                index=([""] + DEPARTMENTS).index(st.session_state.department)
+                if st.session_state.department in DEPARTMENTS else 0
             )
 
-        with c2:
-            st.markdown(
-                f'<div class="metric"><div class="metric-number">'
-                f'{len(data["unclear"])}</div>'
-                f'<div class="metric-label">Unclear</div></div>',
-                unsafe_allow_html=True
+        with col2:
+            category = st.selectbox(
+                "Project category *",
+                [""] + CATEGORIES,
+                index=([""] + CATEGORIES).index(st.session_state.category)
+                if st.session_state.category in CATEGORIES else 0
             )
 
-        with c3:
-            st.markdown(
-                f'<div class="metric"><div class="metric-number">'
-                f'{len(data["missing"])}</div>'
-                f'<div class="metric-label">Missing</div></div>',
-                unsafe_allow_html=True
-            )
-
-        st.write("")
-
-        st.subheader("Confirmed requirements")
-
-        if data["confirmed"]:
-            for item in data["confirmed"]:
-                st.success("✓ " + item["text"])
-        else:
-            st.info("No explicit requirements identified.")
-
-        st.subheader("Unclear requirements")
-
-        if data["unclear"]:
-            for item in data["unclear"]:
-                st.warning(item["text"])
-                st.caption(item["reason"])
-        else:
-            st.success("No recognised vague terms detected.")
-
-        st.subheader("Missing information")
-
-        if data["missing"]:
-            for item in data["missing"]:
-                st.error("Not detected: " + item)
-        else:
-            st.success("All checked categories have matching keywords.")
-
-        st.caption(
-            "Classification is based on initial keyword rules. "
-            "Review results before approving the project scope."
+        objective = st.text_input(
+            "Main project objective",
+            value=st.session_state.objective,
+            placeholder="Example: Help customers find and purchase products"
         )
 
+        st.divider()
+        st.subheader("02. Users and platforms")
 
-# ==========================================
-# PAGE 4: CLIENT QUESTIONS
-# ==========================================
-
-elif current_page == 3:
-
-    st.title("Client Clarification Questions")
-
-    if not st.session_state.analysis:
-
-        st.warning("Complete the project request first.")
-
-    else:
-
-        data = st.session_state.analysis
-
-        st.write(
-            "Use these questions to clarify missing or ambiguous "
-            "information before starting development."
+        audience = st.multiselect(
+            "Who will use this project?",
+            AUDIENCES,
+            default=st.session_state.audience,
+            placeholder="Select target users"
         )
 
-        if data["questions"]:
-
-            for i, question in enumerate(data["questions"], 1):
-
-                st.markdown(
-                    f"""
-                    <div class="panel">
-                        <b>Question {i}</b>
-                        <p>{question}</p>
-                    </div>
-                    """,
-                    unsafe_allow_html=True
-                )
-
-        else:
-
-            st.success("No automatic clarification questions generated.")
-
-        st.info(
-            "These questions are suggestions. "
-            "Review and adapt them before sending to the client."
+        platform = st.multiselect(
+            "Where should it work?",
+            PLATFORMS,
+            default=st.session_state.platform,
+            placeholder="Select platforms"
         )
 
+        st.divider()
+        st.subheader("03. Select required features")
 
-# ==========================================
-# PAGE 5: FINAL BRIEF
-# ==========================================
-
-elif current_page == 4:
-
-    st.title("Final Project Brief")
-
-    if not st.session_state.analysis:
-
-        st.warning("Please analyse a project request first.")
-
-    else:
-
-        st.write(
-            "Review and edit the generated project brief."
-        )
-
-        if not st.session_state.edited_brief:
-            st.session_state.edited_brief = generate_brief(
-                st.session_state.analysis
-            )
-
-        edited = st.text_area(
-            "Editable project brief",
-            value=st.session_state.edited_brief,
-            height=400
-        )
-
-        st.session_state.edited_brief = edited
-
-        st.download_button(
-            "⬇ Download Project Brief",
-            data=edited,
-            file_name="BriefReady_Project_Brief.txt",
-            mime="text/plain",
-            type="primary",
-            use_container_width=True
-        )
-
-        st.success("Your project brief is ready for review.")
-
-        if st.button("Start a New Project", use_container_width=True):
-
-            st.session_state.project_name = ""
-            st.session_state.request = ""
-            st.session_state.analysis = None
-            st.session_state.edited_brief = ""
-            st.session_state.page = 1
-            st.rerun()
-
-
-# ==========================================
-# PREVIOUS / NEXT NAVIGATION
-# ==========================================
-
-st.divider()
-
-left, middle, right = st.columns([1, 2, 1])
-
-with left:
-
-    if current_page > 0:
-
-        if st.button("← Previous", use_container_width=True):
-
-            go_previous()
-            st.rerun()
-
-with middle:
-
-    st.markdown(
-        f"<p style='text-align:center;color:{muted};'>"
-        f"{current_page + 1} / {len(PAGES)}"
-        f"</p>",
-        unsafe_allow_html=True
-    )
-
-with right:
-
-    if current_page < len(PAGES) - 1:
-
-        if st.button(
-            "Next →",
-            type="primary",
-            use_container_width=True
-        ):
-
-            if current_page == 1 and not st.session_state.analysis:
-                st.warning("Please analyse your project request first.")
-            else:
-                go_next()
-                st.rerun()
-
-
-# ---------- FOOTER ----------
-
-st.caption(
-    "BriefReady | AMIGO | Predict clarity. Reduce confusion."
-)
+        st.caption("Choose keywords. You can select mult
